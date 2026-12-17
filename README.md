@@ -89,7 +89,7 @@ in [CHANGELOG.md](./CHANGELOG.md); the short version:
    </array>
    ```
 
-2. **The native iOS Share Sheet works out of the box** (since v0.7.0).
+2. **The native iOS Share Sheet works out of the box** (since v0.6.0).
 
    On iOS, an app can only appear in the Share Sheet's app row if it ships a
    **Share Extension** - a second, separately signed target. There is no

@@ -1,6 +1,6 @@
 # NOTES: the iOS Share Extension
 
-Since v0.7.0 the Share Extension is created automatically during `pod install`.
+Since v0.6.0 the Share Extension is created automatically during `pod install`.
 This file records how that works and what it deliberately does not do.
 
 For consumer-facing setup and configuration, see the iOS section of the
