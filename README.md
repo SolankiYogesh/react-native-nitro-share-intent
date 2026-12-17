@@ -351,6 +351,10 @@ type SharePayload = {
 };
 ```
 
+> ⚠️ `extras.fileName` is whatever name the sending app reported and is not
+> sanitized (it can contain `../`). Treat it as untrusted text and never use it
+> to build a file path. Use the paths in `files` to read shared content.
+
 #### `ShareType`
 
 ```typescript

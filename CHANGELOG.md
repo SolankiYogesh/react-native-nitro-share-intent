@@ -14,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lifecycle.
 - `yarn.lock` is now committed so CI can install dependencies.
 
+### Security
+
+- **Android: path traversal when copying shared files.** The sending app's
+  `_display_name` was used as the cache file name without sanitizing, so another
+  app could write outside the cache directory and overwrite the app's private
+  files. Only the last path element is used now. Affects 0.2.0 to 0.6.2;
+  upgrade. Reported by Vanakron Vespada.
+- **Android: shares pointing at the app's own data are ignored.** Another app
+  could send a `file://` path or own-provider `content://` URI that reaches the
+  app's private files, and JavaScript received it as a shared file. This also
+  means an app can no longer share files from its own provider to itself.
+
 ### Fixed
 
 - **Android: crash on launch (`UnsatisfiedLinkError`) with React Native 0.87.**

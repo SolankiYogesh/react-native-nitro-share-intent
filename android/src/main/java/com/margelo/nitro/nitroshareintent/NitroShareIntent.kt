@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.ContentUris
+import android.content.Context
 import android.content.Intent
 import android.database.Cursor
 import android.graphics.BitmapFactory
@@ -219,7 +220,7 @@ class NitroShareIntent : HybridNitroShareIntentSpec(), ActivityEventListener{
       }
 
       else -> {
-        val fileUri = intent.parcelable<Uri>(Intent.EXTRA_STREAM)
+        val fileUri = intent.parcelable<Uri>(Intent.EXTRA_STREAM)?.takeIf { isShareableUri(it) }
         if (fileUri != null) {
           val fileInfo = getFileInfo(fileUri)
 
@@ -234,7 +235,7 @@ class NitroShareIntent : HybridNitroShareIntentSpec(), ActivityEventListener{
   }
 
   private fun handleMultipleShare(intent: Intent): SharePayload? {
-    val fileUris = intent.parcelableArrayList<Uri>(Intent.EXTRA_STREAM)
+    val fileUris = intent.parcelableArrayList<Uri>(Intent.EXTRA_STREAM)?.filter { isShareableUri(it) }
 
     if (fileUris.isNullOrEmpty()) return null
 
@@ -253,6 +254,54 @@ class NitroShareIntent : HybridNitroShareIntentSpec(), ActivityEventListener{
     }.toTypedArray()
 
     return SharePayload(ShareType.MULTIPLE, null, filePaths, extras)
+  }
+
+  // EXTRA_STREAM is chosen by the sending app, which can point it at data only
+  // this app can read. Handing that to JS as a "shared file" could make the app
+  // upload or forward its own private files.
+  private fun isShareableUri(uri: Uri): Boolean {
+    val ctx = NitroModules.applicationContext ?: return false
+    val allowed = when (uri.scheme?.lowercase()) {
+      ContentResolver.SCHEME_CONTENT -> {
+        // The authority may carry a user id prefix, as in "0@authority".
+        val authority = uri.authority?.substringAfterLast('@')
+        authority != null &&
+          ctx.packageManager.resolveContentProvider(authority, 0)?.packageName != ctx.packageName
+      }
+      ContentResolver.SCHEME_FILE -> {
+        val path = uri.path
+        path != null && !hasDotSegment(path) && !isInPrivateStorage(ctx, File(path))
+      }
+      else -> false
+    }
+    if (!allowed) {
+      Log.w(TAG, "Ignored a shared URI that points to this app's own data: $uri")
+      notifyError("Ignored a shared URI that points to this app's own data")
+    }
+    return allowed
+  }
+
+  // JS URL parsers collapse "." and ".." (also written "%2e") as text, without
+  // following symlinks, so such a path can mean something else there.
+  private fun hasDotSegment(path: String): Boolean {
+    return path.split('/').any {
+      val segment = it.replace("%2e", ".", ignoreCase = true)
+      segment == "." || segment == ".."
+    }
+  }
+
+  private fun isInPrivateStorage(ctx: Context, file: File): Boolean {
+    // Canonical paths resolve "..", and symlinks such as /data/user/0 and /proc/self.
+    val target = file.canonicalPath
+    val privateDirs = listOfNotNull(
+      ctx.applicationInfo.dataDir?.let { File(it) },
+      ctx.applicationInfo.deviceProtectedDataDir?.let { File(it) },
+    ) + ctx.getExternalFilesDirs(null).mapNotNull { it?.parentFile }
+
+    return privateDirs.any {
+      val dir = it.canonicalPath
+      target == dir || target.startsWith(dir + File.separator)
+    }
   }
 
   @SuppressLint("Range")
@@ -381,9 +430,10 @@ class NitroShareIntent : HybridNitroShareIntentSpec(), ActivityEventListener{
           cursor = resolver?.query(uri, projection, selection, selectionArgs, null)
           if (cursor != null && cursor.moveToFirst()) {
             val columnIndex = cursor.getColumnIndexOrThrow(column)
-            val fileName = cursor.getString(columnIndex)
-
-            targetFile = File(ctx?.cacheDir, fileName)
+            val fileName = safeFileName(cursor.getString(columnIndex))
+            if (fileName != null) {
+              targetFile = File(ctx?.cacheDir, fileName)
+            }
           }
         } finally {
           cursor?.close()
@@ -427,6 +477,13 @@ class NitroShareIntent : HybridNitroShareIntentSpec(), ActivityEventListener{
 
       return null
     }
+  }
+
+  // _display_name comes from the sending app's provider, so it is untrusted input.
+  // Keep only the last path element: "../x" or "a/../../x" must not leave cacheDir.
+  private fun safeFileName(name: String?): String? {
+    val base = name?.substringAfterLast('/')?.substringAfterLast('\\')?.trim()
+    return if (base.isNullOrEmpty() || base == "." || base == "..") null else base
   }
 
   private fun isExternalStorageDocument(uri: Uri): Boolean {
