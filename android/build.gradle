@@ -33,6 +33,8 @@ def getExtOrIntegerDefault(name) {
 android {
   namespace "com.margelo.nitro.nitroshareintent"
 
+  ndkVersion getExtOrDefault("ndkVersion")
+
   compileSdkVersion getExtOrIntegerDefault("compileSdkVersion")
 
   defaultConfig {
@@ -112,6 +114,12 @@ android {
       ]
     }
   }
+}
+
+// Keep codegen inside this package. Without it, a monorepo checkout makes
+// codegen scan up into react-native and emit its core classes a second time.
+react {
+  jsRootDir = file("../src/")
 }
 
 repositories {

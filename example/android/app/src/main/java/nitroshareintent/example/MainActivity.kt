@@ -2,7 +2,6 @@ package nitroshareintent.example
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
-import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
@@ -14,15 +13,8 @@ class MainActivity : ReactActivity() {
   override fun getMainComponentName(): String = "NitroShareIntentExample"
 
   /**
-   * Returns the instance of the [ReactActivityDelegate]. We use [DefaultReactActivityDelegate]
-   * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]
+   * Returns the instance of the [ReactActivityDelegate].
    */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-      DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
-
-  // No NitroShareIntent code needed here: `ReactActivity.onNewIntent` already
-  // forwards incoming intents through React Native's ActivityEventListener
-  // mechanism, which the NitroShareIntent module registers against. Only add
-  // an `onNewIntent` override if you have other reasons to - and if you do,
-  // keep calling `super.onNewIntent(intent)` or shares will stop working.
+      DefaultReactActivityDelegate(this, mainComponentName)
 }

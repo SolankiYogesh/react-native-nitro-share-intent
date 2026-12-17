@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Developed and tested against React Native 0.89.1 and Nitro Modules 0.37.2.
+- Example app moved to Gradle 9.4.1, Android SDK 37 and the iOS `UIScene`
+  lifecycle.
+- `yarn.lock` is now committed so CI can install dependencies.
+
+### Fixed
+
+- **Android: crash on launch (`UnsatisfiedLinkError`) with React Native 0.87.**
+  The module now builds with the app's `ndkVersion`.
+- Android: codegen is limited to this package's sources, fixing duplicate
+  class errors when building from a monorepo checkout.
+
 ## [0.7.0] - 2026-07-26
 
 ### Added
